@@ -1,0 +1,56 @@
+[project]
+name = "gameqc"
+version = "0.1.0"
+description = "游戏本地化 QC：从录屏里自动找出疑似问题，输出供人工复核的 Excel"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "av>=14",
+    "english-words>=2.0.1",
+    "faster-whisper>=1.2.1",
+    "imageio-ffmpeg>=0.6",
+    "onnxruntime>=1.20",
+    "openai>=1.60",
+    "openpyxl>=3.1.5",
+    "pillow>=10.0",
+    "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Vision>=10.0; sys_platform == 'darwin'",
+    "rapidocr>=3.10",
+]
+
+[project.scripts]
+gameqc = "gameqc.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gameqc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "media: 生成视频的测试（系统的或 imageio-ffmpeg 自带的 ffmpeg 都行）",
+    "macos: 需要 macOS 文字识别的测试",
+]
+
+[tool.coverage.run]
+source = ["gameqc"]
+branch = true
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+# E501：中文按双宽计，报告里的长提示语拆开反而难读；SIM905：词表用多行字符串 split 更好维护
+ignore = ["E501", "SIM905"]

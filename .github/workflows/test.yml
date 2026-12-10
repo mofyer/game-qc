@@ -1,0 +1,61 @@
+# 每次推送在 Windows、Linux、macOS 上各跑一遍全部测试和环境检查，
+# 再在干净的 Windows、Linux 机器上按 README 的一行命令从零安装（uv 也由安装脚本自己装）。
+name: 测试
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: 测试（${{ matrix.os }}）
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --group dev
+      - run: uv run ruff check . && uv run ruff format --check .
+        shell: bash
+      - run: uv run pytest
+        env:
+          PYTHONIOENCODING: utf-8 # 只为 pytest 自己打印中文；下面的 gameqc 不设，按真实环境跑
+      - run: uv run gameqc setup --no-asr
+
+  install:
+    name: 一行安装（${{ matrix.os }}）
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GAMEQC_REPO: ${{ github.workspace }} # 装这次提交的代码，而不是仓库里已有的版本
+      INSTALL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Windows PowerShell 一行安装
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force "$HOME\.claude" | Out-Null
+          irm "$env:INSTALL_URL/install.ps1" | iex
+          uv run --project "$HOME\.agents\skills\game-qc" gameqc --help
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path "$HOME\.claude\skills\game-qc\SKILL.md")) { throw "没有链接到 Claude Code 的 skills 目录" }
+
+      - name: Linux 一行安装
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p ~/.claude
+          curl -fsSL "$INSTALL_URL/install.sh" | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run --project ~/.agents/skills/game-qc gameqc --help
+          test -f ~/.claude/skills/game-qc/SKILL.md
