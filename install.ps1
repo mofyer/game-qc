@@ -1,4 +1,4 @@
-# game-qc 一行安装（Windows PowerShell）：
+﻿# game-qc 一行安装（Windows PowerShell）：
 #   irm https://raw.githubusercontent.com/mofyer/game-qc/main/install.ps1 | iex
 # 做的事：没有 uv 就装上 → 下载或更新 skill → 链接到 Codex 和 Claude Code 的 skills 目录 → 准备依赖和模型。
 # 装到别的位置：先设置 $env:GAMEQC_HOME = "D:\tools\game-qc"；从别的仓库装：$env:GAMEQC_REPO = "<git 地址>"

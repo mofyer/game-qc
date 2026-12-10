@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import wave
 from pathlib import Path
 
@@ -11,15 +12,23 @@ from gameqc.models import AudioInfo, Segment
 DEFAULT_MODEL = "small"
 
 
-def transcribe(wav: Path, model: str = DEFAULT_MODEL) -> AudioInfo:
+def load_model(model: str = DEFAULT_MODEL):
+    """加载（第一次先下载）语音识别模型；关掉 ctranslate2 的英文提示，免得混进给用户看的输出。"""
     try:
-        import numpy as np
+        import ctranslate2
         from faster_whisper import WhisperModel
     except ImportError as e:
         raise RuntimeError("语音识别需要 faster-whisper（uv sync 会装上）") from e
+    ctranslate2.set_log_level(logging.ERROR)
+    return WhisperModel(model, device="cpu", compute_type="int8")
+
+
+def transcribe(wav: Path, model: str = DEFAULT_MODEL) -> AudioInfo:
+    import numpy as np
+
+    m = load_model(model)
     with wave.open(str(wav)) as w:
         audio = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
-    m = WhisperModel(model, device="cpu", compute_type="int8")
     segs, info = m.transcribe(audio, vad_filter=True, beam_size=5)
     segments = tuple(
         Segment(

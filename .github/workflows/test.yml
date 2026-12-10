@@ -41,15 +41,26 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Windows PowerShell 一行安装
+      # 外层用 pwsh（按 UTF-8 读步骤脚本）；安装本身用用户默认的 Windows PowerShell 5.1，两种用法各跑一遍
+      - name: Windows 一行安装（irm | iex）
         if: runner.os == 'Windows'
-        shell: powershell
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "$HOME\.claude" | Out-Null
-          irm "$env:INSTALL_URL/install.ps1" | iex
-          uv run --project "$HOME\.agents\skills\game-qc" gameqc --help
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy ByPass -Command "irm '$env:INSTALL_URL/install.ps1' | iex"
+          if ($LASTEXITCODE -ne 0) { throw "一行安装失败" }
           if (-not (Test-Path "$HOME\.claude\skills\game-qc\SKILL.md")) { throw "没有链接到 Claude Code 的 skills 目录" }
+
+      - name: Windows 下载后运行（更新已装的）
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "$env:INSTALL_URL/install.ps1" -OutFile "$env:RUNNER_TEMP\install.ps1"
+          powershell -NoProfile -ExecutionPolicy ByPass -File "$env:RUNNER_TEMP\install.ps1"
+          if ($LASTEXITCODE -ne 0) { throw "下载后运行失败" }
+          $env:Path = "$HOME\.local\bin;$env:Path"
+          uv run --project "$HOME\.agents\skills\game-qc" gameqc --help
+          if ($LASTEXITCODE -ne 0) { throw "gameqc 命令不可用" }
 
       - name: Linux 一行安装
         if: runner.os == 'Linux'

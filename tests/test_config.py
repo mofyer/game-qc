@@ -44,7 +44,7 @@ def test_from_other_projects_env_file(tmp_path):
     assert read_env_file(env_file)["OTHER"] == "1"
     cfg = tmp_path / "c.toml"
     cfg.write_text(
-        f'[model]\nenv_file = "{env_file}"\nurl_var = "RELAY_URL"\nkey_var = "RELAY_KEYS"\n'
+        f'[model]\nenv_file = "{env_file.as_posix()}"\nurl_var = "RELAY_URL"\nkey_var = "RELAY_KEYS"\n'
         'name_var = "RELAY_MODEL"\nkey = "sk-direct"\n',
         encoding="utf-8",
     )
@@ -60,14 +60,18 @@ def test_errors(tmp_path):
     bad.write_text("[model\n")
     with pytest.raises(ConfigError, match="格式不对"):
         load_settings(bad, {})
+    windows = tmp_path / "w.toml"  # Windows 路径照抄进双引号
+    windows.write_text('[model]\nenv_file = "C:\\Users\\x\\.env"\n', encoding="utf-8")
+    with pytest.raises(ConfigError, match="改成 /"):
+        load_settings(windows, {})
     missing_env = tmp_path / "m.toml"
-    missing_env.write_text(f'[model]\nenv_file = "{tmp_path / "nope.env"}"\nkey_var = "K"\n')
+    missing_env.write_text(f'[model]\nenv_file = "{(tmp_path / "nope.env").as_posix()}"\nkey_var = "K"\n')
     with pytest.raises(ConfigError, match="找不到 .env"):
         load_settings(missing_env, {})
     env_file = tmp_path / ".env"
     env_file.write_text("A=1\n")
     no_var = tmp_path / "v.toml"
-    no_var.write_text(f'[model]\nenv_file = "{env_file}"\nkey_var = "K"\n')
+    no_var.write_text(f'[model]\nenv_file = "{env_file.as_posix()}"\nkey_var = "K"\n')
     with pytest.raises(ConfigError, match="没有 K"):
         load_settings(no_var, {})
     # 默认位置由 GAMEQC_CONFIG 指定（conftest 指到了不存在的文件）

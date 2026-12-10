@@ -35,6 +35,9 @@ EXAMPLE = """[model]
 # name_var = "XXX_MODEL"
 """
 
+# 反斜杠在双引号里是转义符，Windows 路径照抄进去会报“Invalid hex value”之类的错
+PATH_HINT = "路径里有反斜杠时改成 / （C:/Users/…），或者用单引号括起来（'C:\\Users\\…'）"
+
 
 class ConfigError(RuntimeError):
     """在线模型的设置缺失或写错。"""
@@ -103,7 +106,7 @@ def load_settings(path: Path | None = None, environ: Mapping[str, str] | None = 
         try:
             data = tomllib.loads(path.read_text(encoding="utf-8"))
         except tomllib.TOMLDecodeError as e:
-            raise ConfigError(f"配置文件格式不对：{path}：{e}") from e
+            raise ConfigError(f"配置文件格式不对：{path}：{e}。{PATH_HINT}") from e
         values = _from_section(data.get("model", {}), path)
         source = f"配置文件 {path}"
     for field, var in (("url", "GAMEQC_API_URL"), ("key", "GAMEQC_API_KEY"), ("name", "GAMEQC_MODEL")):

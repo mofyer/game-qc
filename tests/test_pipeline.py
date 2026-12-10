@@ -17,7 +17,7 @@ from gameqc.pipeline import Options, run
 
 
 def _make_video(path: Path, audio: bool = True) -> Path:
-    cmd = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=320x180:d=3:r=10"]
+    cmd = [media.ffmpeg(), "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=320x180:d=3:r=10"]
     if audio:
         cmd += ["-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-shortest"]
     subprocess.run([*cmd, str(path)], check=True)

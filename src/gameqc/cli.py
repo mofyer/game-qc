@@ -129,13 +129,16 @@ def _utf8_output() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
 
 
+NOISY_LOGGERS = ("httpx", "httpx2", "huggingface_hub")
+
 COMMANDS = {"run": _run, "compare": _compare, "setup": _setup}
 
 
 def main(argv: list[str] | None = None) -> int:
     _utf8_output()
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
-    logging.getLogger("httpx").setLevel(logging.WARNING)  # 下载模型时的逐条请求日志
+    for name in NOISY_LOGGERS:  # 下载模型时逐条打印的英文请求日志
+        logging.getLogger(name).setLevel(logging.WARNING)
     args = build_parser().parse_args(argv)
     try:
         return COMMANDS[args.cmd](args)

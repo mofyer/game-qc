@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gameqc import media
+from gameqc.asr import load_model
 from gameqc.ocr import SANDBOX_HINT, vision_recognizer
 from gameqc.rapid import rapid_recognizer
 from gameqc.wordlist import load_dictionary
@@ -97,9 +98,7 @@ def check_dictionary() -> Check:
 
 def check_asr(model: str) -> Check:
     try:
-        from faster_whisper import WhisperModel
-
-        WhisperModel(model, device="cpu", compute_type="int8")
+        load_model(model)
     except Exception as e:  # 下载失败、磁盘满、库加载失败都在这里，统一给出原因
         return Check(f"语音识别模型 {model}", False, f"准备失败：{e}。{MIRROR_HINT}", required=False)
     return Check(f"语音识别模型 {model}", True, "已就绪")
